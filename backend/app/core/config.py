@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     OLLAMA_MODEL: str = "qwen3:4b"
 
     OLLAMA_TIMEOUT: float = 180.0
+    CHAT_HISTORY_LIMIT: int = 10
 
     model_config = SettingsConfigDict(
         env_file=".env",
