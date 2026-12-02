@@ -8,14 +8,15 @@ BACKEND_URL = "http://localhost:8000"
 CHAT_ENDPOINT = f"{BACKEND_URL}/api/v1/chat"
 
 
-def send_message(message: str) -> str:
+def send_message(message: str, history: list) -> str:
     """
     Send user message to FastAPI backend
     and return the generated AI response.
     """
 
     payload = {
-        "message": message
+        "message": message,
+        "history": history
     }
 
     try:

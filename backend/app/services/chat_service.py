@@ -8,13 +8,30 @@ But the chat service knows how our application should process a chat request.
 
 class ChatService:
 
-    async def get_response(self, message: str) -> str:
+    async def get_response(self, message: str, history: list) -> str:
 
-        # Send the user's message to Ollama
-        response = await ollama_client.generate(message)
+        messages = [
+            {
+                "role": "system",
+                "content": (
+                    "You are a helpful AI assistant. "
+                    "Answer clearly and accurately."
+                )
+            }
+        ]
 
-        # Return the generated response
-        return response
+        for item in history:
+            messages.append({
+                "role": item.role,
+                "content": item.content
+            })
+
+        messages.append({
+            "role": "user",
+            "content": message
+        })
+
+        return await ollama_client.chat(messages)
 
 
 chat_service = ChatService()

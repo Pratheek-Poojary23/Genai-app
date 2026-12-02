@@ -3,7 +3,12 @@ import httpx
 
 from app.core.config import settings
 
-
+""" 
+Our application needs to wait for Ollama to generate an answer.
+LLM generation can take several seconds.
+Using asynchronous HTTP requests allows FastAPI to handle other requests while 
+waiting for Ollama, instead of blocking the event loop.
+"""
 class OllamaClient:
 
     def __init__(self):
@@ -11,17 +16,15 @@ class OllamaClient:
         self.model = settings.OLLAMA_MODEL
         self.timeout = settings.OLLAMA_TIMEOUT
 
-    async def generate(self, prompt: str) -> str:
-        """ Our application needs to wait for Ollama to generate an answer.
-            LLM generation can take several seconds.
-            Using asynchronous HTTP requests allows FastAPI to handle other requests while 
-            waiting for Ollama, instead of blocking the event loop."""
 
-        url = f"{self.base_url}/api/generate"
+    async def chat(self, messages: list) -> str:
+        
+
+        url = f"{self.base_url}/api/chat"
 
         payload = {
             "model": self.model,
-            "prompt": prompt,
+            "messages": messages,
             "stream": False
         }
 
@@ -39,7 +42,7 @@ class OllamaClient:
 
                 result = response.json()
 
-                return result["response"]
+                return result["message"]["content"]
 
         except httpx.TimeoutException as exc:
             raise RuntimeError(

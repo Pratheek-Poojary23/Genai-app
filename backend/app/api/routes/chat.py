@@ -13,7 +13,7 @@ async def chat(request: ChatRequest):   #Request validation FastAPI automaticall
 
     try:
 
-        response = await chat_service.get_response(request.message)
+        response = await chat_service.get_response(message=request.message, history=request.history)
 
         return ChatResponse(response=response)
 
