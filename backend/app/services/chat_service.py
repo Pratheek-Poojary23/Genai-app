@@ -8,7 +8,7 @@ But the chat service knows how our application should process a chat request.
 
 class ChatService:
 
-    async def get_response(self, message: str, history: list) -> str:
+    async def stream_response(self, message: str, history: list) -> str:
 
         messages = [
             {
@@ -31,7 +31,8 @@ class ChatService:
             "content": message
         })
 
-        return await ollama_client.chat(messages)
+        async for chunk in ollama_client.chat_stream(messages):
+            yield chunk
 
 
 chat_service = ChatService()

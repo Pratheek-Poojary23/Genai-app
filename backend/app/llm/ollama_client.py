@@ -1,6 +1,6 @@
 
 import httpx
-
+import json
 from app.core.config import settings
 
 """ 
@@ -16,16 +16,14 @@ class OllamaClient:
         self.model = settings.OLLAMA_MODEL
         self.timeout = settings.OLLAMA_TIMEOUT
 
-
-    async def chat(self, messages: list) -> str:
-        
+    async def chat_stream(self, messages: list):
 
         url = f"{self.base_url}/api/chat"
 
         payload = {
             "model": self.model,
             "messages": messages,
-            "stream": False
+            "stream": True
         }
 
         try:
@@ -33,26 +31,46 @@ class OllamaClient:
                 timeout=self.timeout
             ) as client:
 
-                response = await client.post(
+                async with client.stream(
+                    "POST",
                     url,
                     json=payload
-                )
+                ) as response:
 
-                response.raise_for_status()
+                    response.raise_for_status()
 
-                result = response.json()
+                    async for line in response.aiter_lines():
 
-                return result["message"]["content"]
+                        if not line:
+                            continue
+
+                        result = json.loads(line)
+
+                        content = result.get(
+                            "message", {}
+                        ).get("content", "")
+
+                        if content:
+                            yield content
+
+                        if result.get("done"):
+                            break
 
         except httpx.TimeoutException as exc:
             raise RuntimeError(
-                "Ollama request timed out"
+                "Ollama request timed out."
             ) from exc
 
         except httpx.ConnectError as exc:
             raise RuntimeError(
                 "Could not connect to Ollama. "
                 "Please check whether Ollama is running."
+            ) from exc
+
+        except httpx.HTTPStatusError as exc:
+            raise RuntimeError(
+                f"Ollama returned HTTP "
+                f"{exc.response.status_code}."
             ) from exc
 
 

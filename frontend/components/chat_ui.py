@@ -1,7 +1,7 @@
 
 import streamlit as st
 
-from services.api_client import send_message
+from services.api_client import stream_message
 
 
 def render_chat():
@@ -23,13 +23,13 @@ def render_chat():
 
     if user_input:
 
-        # Save the current user message
+        # Save current user message
         st.session_state.messages.append({
             "role": "user",
             "content": user_input
         })
 
-        # Previous messages, excluding the latest user message
+        # Get previous conversation history
         history = st.session_state.messages[:-1]
 
         with st.chat_message("user"):
@@ -37,20 +37,21 @@ def render_chat():
 
         with st.chat_message("assistant"):
 
-            with st.spinner("Thinking..."):
+            try:
+                with st.spinner("Thinking..."):
 
-                try:
-                    ai_response = send_message(
-                        user_input,
-                        history
+                    ai_response = st.write_stream(
+                        stream_message(
+                            user_input,
+                            history
+                        )
                     )
 
-                    st.markdown(ai_response)
+                # Save the complete AI response
+                st.session_state.messages.append({
+                    "role": "assistant",
+                    "content": ai_response
+                })
 
-                    st.session_state.messages.append({
-                        "role": "assistant",
-                        "content": ai_response
-                    })
-
-                except RuntimeError as exc:
-                    st.error(str(exc))
+            except RuntimeError as exc:
+                st.error(str(exc))
